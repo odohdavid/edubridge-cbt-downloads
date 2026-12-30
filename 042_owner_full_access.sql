@@ -7,9 +7,12 @@
 -- Safe to re-run. Run in Supabase SQL Editor (project owzgoqtufacvtsofswdu).
 
 -- Ensure David's Owner flags (idempotent; no-op if profile absent yet).
-update public.profiles
+-- profiles has no email column; match via auth.users on profiles.id.
+update public.profiles p
    set is_owner = true, is_admin = true, account_type = 'owner'
- where lower(email) = 'odohdavid1234@gmail.com';
+  from auth.users u
+ where u.id = p.id
+   and lower(u.email) = 'odohdavid1234@gmail.com';
 
 -- ---------- centres: Owner/Admin full access ----------
 drop policy if exists "own centres" on public.centres;
@@ -154,5 +157,6 @@ create trigger trg_notify_owner_mentor_app
 -- Verification (counts only, no private details):
 -- select status, count(*) from public.tutor_profiles group by status;
 -- select status, count(*) from public.mentor_profiles group by status;
--- select email, account_type, is_owner, is_admin from public.profiles
---  where is_owner or is_admin;
+-- select u.email, p.account_type, p.is_owner, p.is_admin
+--   from public.profiles p join auth.users u on u.id = p.id
+--  where p.is_owner or p.is_admin;
